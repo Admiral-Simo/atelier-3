@@ -1,0 +1,44 @@
+Part 1:
+Q1 (Amina, Youssef, Salma in 1.3):
+Paid? The stub printed paiement de 160 DH for both before envoyer_email
+crashed—in real life, charging before confirming/committing risks double-charges or
+orphaned debits unless you have idempotency + refunds.
+
+Seats still available? No. Their seats were already subtracted in reserver and
+never restored, so only 1 seat remains.
+
+Why Salma is refused? Because Amina and Youssef's failed attempts still consumed
+4 of the 5 seats (5 - 2 - 2 = 1), leaving fewer than the 2 seats she requested.
+
+Q2 (Sync vs. async email): Send the email asynchronously—after reserving (and payment/Saga/outbox commit),
+enqueue a job to a message broker/queue (or transactional outbox) with retries and dead-lettering so an email
+outage doesn't fail the checkout.
+
+Q3 (Why single-machine fails):
+Scale & high availability: One process/RAM ceiling and a single point of failure;
+multiple instances can't share concerts safely without locking/consensus.
+Geographic/network distribution & multi-service boundaries:
+Real bank/email providers are remote, introducing latency, timeouts, retries, and split-brain failure modes.
+
+------------------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------------
+
+Part 2:
+Q4 (What would happen without the Threading.lock()):
+Without the Threading.lock(), reserving 20 seats concurrently might cause race conditions across shared
+memory
+
+Q5 (What would happen without timout=3)
+By default we have timeout=None, which means the request could hang indefinitely if the server doesn't respond.
+The solution is to set a timeout (e.g., timeout=3) to ensure that the request fails gracefully after a certain period,
+preventing the application from hanging and allowing it to handle the failure appropriately.
+
+Q6 (How does id_requete let a client retry safely after a timeout?)
+A plain POST without an idempotency key isn't naturally idempotent:
+if the server already committed the booking but the response timed out or got lost,
+blindly retrying can create a duplicate reservation and double-deduct seats (or charge twice).
+
+------------------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------------
+
+Part 3:
